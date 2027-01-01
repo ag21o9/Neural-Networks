@@ -62,14 +62,13 @@ class Head(nn.Module):
 
         return weights @ v
 
-
 class Block(nn.Module):
     def __init__(self):
         super().__init__()
         self.ln1 = nn.LayerNorm(width)
         self.ln2 = nn.LayerNorm(width)
         self.head = Head()
-        
+
         self.mlp = nn.Sequential(
             nn.Linear(width, 4*width),
             nn.ReLU(),
@@ -92,7 +91,9 @@ class GPT(nn.Module):
 
     def forward(self,ids):
         positions = torch.arange(len(ids))
-        x = self.vocab(ids) + self.position[positions]
+        x = self.vocab(ids) + self.position(positions)
         x = self.block(x)
         x = self.norm(x)
         return self.output(x)
+
+
