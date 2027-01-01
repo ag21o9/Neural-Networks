@@ -49,6 +49,19 @@ class Head(nn.Module):
         self.wk = nn.Linear(width,width,bias=False)
         self.wv = nn.Linear(width,width,bias=False)
 
+    def forward(self,x):
+        T = len(x)
+        q = self.wq(x) 
+        k = self.wk(x) 
+        v = self.wv(x)
+
+        mask = torch.tril(torch.ones(T,T))
+        scores = q @ k.T / (width ** 0.5) 
+        scores = scores.masked_fill(mask==0, -torch.inf)
+        weights = torch.nn.functional.softmax(scores,dim=1)
+
+        return weights @ v
+
 
 class Block(nn.Module):
     def __init__(self):
@@ -56,20 +69,30 @@ class Block(nn.Module):
         self.ln1 = nn.LayerNorm(width)
         self.ln2 = nn.LayerNorm(width)
         self.head = Head()
+        
         self.mlp = nn.Sequential(
             nn.Linear(width, 4*width),
             nn.ReLU(),
             nn.Linear(width*4, width)
         )
 
+    def forward(self, x):
+        x = x + self.head(self.ln1(x))
+        x = x + self.mlp(self.ln2(x))
+        return x
 
 class GPT(nn.Module):
     def __init__(self):
         super().__init__()
-        self.token = nn.Embedding(vocab_size, width)
+        self.vocab = nn.Embedding(vocab_size, width)
         self.position = nn.Embedding(context_size, width)
         self.block = Block()
         self.norm = nn.LayerNorm(width)
         self.output = nn.Linear(width, vocab_size)
 
-
+    def forward(self,ids):
+        positions = torch.arange(len(ids))
+        x = self.vocab(ids) + self.position[positions]
+        x = self.block(x)
+        x = self.norm(x)
+        return self.output(x)

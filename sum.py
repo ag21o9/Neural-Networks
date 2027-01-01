@@ -32,6 +32,7 @@ for epoch in range(0,5000):
         actual_outputs = model(inputs)
 
         loss = torch.nn.functional.mse_loss(actual_outputs,expected_outputs)
+        
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()

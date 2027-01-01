@@ -10,8 +10,9 @@ for step in range(1,3001):
     x,y = get_example(train)    
     logits = model(x)
     loss = F.cross_entropy(logits,y)
+
     optimizer.zero_grad()
-    loss.backward
+    loss.backward()
     optimizer.step()
 
     if step==1 or step%500==0:
